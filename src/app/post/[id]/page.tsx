@@ -13,12 +13,13 @@ import StoryError from "@/components/post/post-error";
 import { FormattedText } from "@/components/ui/formatted-text";
 
 type PageProps = {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 };
 
 function getStoryTypeBadge(story: Story) {
-  if (story.type === "job") return <Badge variant="secondary">Job</Badge>;
-  if (story.type === "poll") return <Badge variant="outline">Poll</Badge>;
+  const type = story.type as string;
+  if (type === "job") return <Badge variant="secondary">Job</Badge>;
+  if (type === "poll") return <Badge variant="outline">Poll</Badge>;
   if (story.title?.toLowerCase().startsWith("ask hn:")) {
     return <Badge variant="default">Ask HN</Badge>;
   }
@@ -31,10 +32,11 @@ function getStoryTypeBadge(story: Story) {
 export async function generateMetadata({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   try {
-    const storyId = Number(params.id);
+    const { id } = await params;
+    const storyId = Number(id);
     if (isNaN(storyId) || storyId <= 0) {
       return {
         title: "Invalid Story | HackerPulse",
@@ -80,9 +82,10 @@ export async function generateMetadata({
 }
 
 export default async function StoryPage({ params }: PageProps) {
-  const storyId = Number(params.id);
+  const { id } = await params;
+  const storyId = Number(id);
   if (isNaN(storyId)) {
-    return <StoryError storyId={params.id} error="Invalid story ID format" />;
+    return <StoryError storyId={id} error="Invalid story ID format" />;
   }
 
   let story: Story | null = null;
@@ -93,14 +96,14 @@ export default async function StoryPage({ params }: PageProps) {
     if (!story) {
       return (
         <StoryError
-          storyId={params.id}
+          storyId={id}
           error="Story not found or may have been deleted"
         />
       );
     }
   } catch (err) {
     error = err instanceof Error ? err.message : "Unknown error occurred";
-    return <StoryError storyId={params.id} error={error} />;
+    return <StoryError storyId={id} error={error} />;
   }
 
   const storyTypeBadge = getStoryTypeBadge(story);

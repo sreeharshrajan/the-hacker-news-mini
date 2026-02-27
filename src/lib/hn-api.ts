@@ -40,10 +40,11 @@ export interface Comment extends HNItem {
 
 // Cache implementation
 class APICache {
-  private cache = new Map<string, { data: T; timestamp: number }>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private cache = new Map<string, { data: any; timestamp: number }>();
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
-  get(key: string): T | null {
+  get<T>(key: string): T | null {
     const cached = this.cache.get(key);
     if (!cached) return null;
 
@@ -53,10 +54,10 @@ class APICache {
       return null;
     }
 
-    return cached.data;
+    return cached.data as T;
   }
 
-  set(key: string, data: T): void {
+  set<T>(key: string, data: T): void {
     this.cache.set(key, {
       data,
       timestamp: Date.now(),
@@ -72,7 +73,7 @@ class APICache {
   }
 }
 
-const cache = new APICache<unknown>();
+const cache = new APICache();
 
 // Fetch with timeout and retry logic
 async function fetchWithTimeout(
@@ -143,8 +144,7 @@ async function fetchWithCacheAndRetry<T>(
   }
 
   throw new Error(
-    `Failed to fetch after ${maxRetries} attempts: ${
-      lastError instanceof Error ? lastError.message : String(lastError)
+    `Failed to fetch after ${maxRetries} attempts: ${lastError instanceof Error ? lastError.message : String(lastError)
     }`,
   );
 }
